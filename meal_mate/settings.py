@@ -9,8 +9,9 @@ https://docs.djangoproject.com/en/5.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
-
+import os
 from pathlib import Path
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -125,8 +126,12 @@ STATIC_URL = '/static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-RAZORPAY_KEY_ID = ''
-RAZORPAY_KEY_SECRET = ''
+# RAZORPAY_KEY_ID = 'rzp_test_Tza2ii1MfP5cPG'
+# RAZORPAY_KEY_SECRET = 'bq2uRULv9DrXOMV2abZCoDCB'
+
+RAZORPAY_KEY_ID = os.environ.get('rzp_test_Tza2ii1MfP5cPG')
+RAZORPAY_KEY_SECRET = os.environ.get('bq2uRULv9DrXOMV2abZCoDCB')
+# RAZORPAY_KEY_SECRET = ''Get-ChildItem -Force "C:\Users\Shree\Desktop\meal-mate-main" -Directory -Filter ".git*"
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
