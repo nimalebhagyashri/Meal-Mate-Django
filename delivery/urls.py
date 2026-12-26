@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from django.contrib.auth.views import LogoutView
 from rest_framework.routers import DefaultRouter
 
 from rest_framework.authtoken.views import obtain_auth_token
@@ -11,6 +12,7 @@ urlpatterns = [
     path('signup/', views.signup, name='signup'),
     path('login/', views.handle_login, name='handle_login'),
     path('signup/submit/', views.handle_signup, name='handle_signup'),
+    path('logout/', LogoutView.as_view(next_page='index'), name='logout'),
 
     # Restaurant-related paths
     path('restaurants/add', views.add_restaurant_page, name='add_restaurant_page'),
@@ -31,6 +33,8 @@ urlpatterns = [
     path('cart/', views.show_cart_page, name='show_cart_page'),
     # path('cart/<int:item_id>/add/<str:username>/', views.add_to_cart, name='add_to_cart'),
     path('cart/<int:item_id>/add/', views.add_to_cart, name='add_to_cart'),
+
+    path('decrease_cart_item/<int:item_id>/', views.decrease_cart_item,name='decrease_cart_item'),
 
     # path('checkout/<str:username>/', views.checkout, name='checkout'),
     path('checkout/', views.checkout, name='checkout'),

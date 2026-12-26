@@ -57,8 +57,35 @@ class Cart(models.Model):
     customer = models.ForeignKey(Customer, on_delete = models.CASCADE, related_name = "cart")
     items = models.ManyToManyField("MenuItem",related_name="carts")
 
+    # def total_price(self):
+    #     return sum(item.price for item in self.items.all())
+
     def total_price(self):
-        return sum(item.price for item in self.items.all())
+        return sum(
+        cart_item.subtotal()
+        for cart_item in self.cart_items.all()
+    )
 
     def __str__(self):
         return f"{self.customer.user.username} {self.total_price()}"
+
+
+class CartItem(models.Model):
+    cart = models.ForeignKey(
+        Cart,
+        on_delete=models.CASCADE,
+        related_name="cart_items"
+    )
+
+    item = models.ForeignKey(
+        MenuItem,
+        on_delete=models.CASCADE
+    )
+
+    quantity = models.PositiveIntegerField(default=1)
+
+    def subtotal(self):
+        return self.item.price * self.quantity
+
+    def __str__(self):
+        return f"{self.item.name} - {self.quantity}"

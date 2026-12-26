@@ -8,7 +8,14 @@
     <title>{{ restaurant.name }} - Menu</title>
 </head>
 <body>   
-    <h2>Welcome {{username}}</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+    <h1>Welcome {{ username }}</h1>
+
+    <form method="POST" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit">Logout</button>
+    </form>
+</div>
 
     <a href="{% url 'show_cart_page' %}">View cart</a>
 

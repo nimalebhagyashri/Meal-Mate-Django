@@ -32,6 +32,10 @@ from rest_framework.viewsets import ModelViewSet
 
 from rest_framework.permissions import IsAuthenticated
 
+from .models import Customer, Restaurant, MenuItem, Cart, CartItem
+from django.shortcuts import get_object_or_404, redirect
+from django.contrib import messages
+
 
 # Home Page
 def index(request):
@@ -266,48 +270,127 @@ def delete_menuItem(request, menuItem_id):
 # Customer Menu
 # def customer_menu(request, restaurant_id, username):
 @login_required
+
 def customer_menu(request, restaurant_id):
     restaurant = get_object_or_404(Restaurant, id=restaurant_id)
     menu_items = restaurant.menu_items.all()
+
+    customer = get_object_or_404(Customer, user=request.user)
+
+    cart = Cart.objects.filter(customer=customer).first()
+
+    if cart:
+        cart_items = {
+            ci.item_id: ci.quantity
+            for ci in cart.cart_items.all()
+        }
+    else:
+        cart_items = {}
+
+    for item in menu_items:
+        item.cart_quantity = cart_items.get(item.id, 0)
+
     return render(request, 'delivery/customer_menu.html', {
         'restaurant': restaurant,
         'menu_items': menu_items,
         'username': request.user.username
     })
 
+# def customer_menu(request, restaurant_id):
+#     restaurant = get_object_or_404(Restaurant, id=restaurant_id)
+#     menu_items = restaurant.menu_items.all()
+#     return render(request, 'delivery/customer_menu.html', {
+#         'restaurant': restaurant,
+#         'menu_items': menu_items,
+#         'username': request.user.username
+#     })
+
 # Add items to cart
+
+
 @login_required
 def add_to_cart(request, item_id):
-    # Check user and item
-    # customer = get_object_or_404(Customer, username=username)
+
     customer = get_object_or_404(Customer, user=request.user)
     item = get_object_or_404(MenuItem, id=item_id)
 
-    # Get or create a cart for the customer
     cart, created = Cart.objects.get_or_create(customer=customer)
 
-    # Add the item to the cart
-    cart.items.add(item)
+    cart_item, created = CartItem.objects.get_or_create(
+        cart=cart,
+        item=item,
+        defaults={'quantity': 1}
+    )
 
-    # Add a success message
+    if not created:
+        cart_item.quantity += 1
+        cart_item.save()
+
     messages.success(request, f"{item.name} added to your cart!")
 
-    # Stay on the same menu page
+    if request.POST.get('next') == 'cart':
+        return redirect('show_cart_page')
+
     return redirect('customer_menu', restaurant_id=item.restaurant.id)
+# def add_to_cart(request, item_id):
+#     # Check user and item
+#     # customer = get_object_or_404(Customer, username=username)
+#     customer = get_object_or_404(Customer, user=request.user)
+#     item = get_object_or_404(MenuItem, id=item_id)
+
+#     # Get or create a cart for the customer
+#     cart, created = Cart.objects.get_or_create(customer=customer)
+
+#     # Add the item to the cart
+#     cart.items.add(item)
+
+#     # Add a success message
+#     messages.success(request, f"{item.name} added to your cart!")
+
+#     # Stay on the same menu page
+#     return redirect('customer_menu', restaurant_id=item.restaurant.id)
     
 
 
 # Show Cart
 @login_required
+# def show_cart_page(request):
+#     # Fetch the customer's cart
+#     # customer = get_object_or_404(Customer, username=username)
+#     customer = get_object_or_404(Customer, user=request.user)
+#     cart = Cart.objects.filter(customer=customer).first()
+
+#     # Fetch cart items and total price
+#     items = cart.items.all() if cart else []
+#     total_price = cart.total_price() if cart else 0
+
+#     return render(request, 'delivery/cart.html', {
+#         'items': items,
+#         'total_price': total_price,
+#         'username': request.user.username,
+#     })
+
+
+
 def show_cart_page(request):
-    # Fetch the customer's cart
-    # customer = get_object_or_404(Customer, username=username)
-    customer = get_object_or_404(Customer, user=request.user)
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
     cart = Cart.objects.filter(customer=customer).first()
 
-    # Fetch cart items and total price
-    items = cart.items.all() if cart else []
-    total_price = cart.total_price() if cart else 0
+    if cart:
+        items = cart.cart_items.select_related('item')
+
+        total_price = sum(
+            cart_item.item.price * cart_item.quantity
+            for cart_item in items
+        )
+    else:
+        items = []
+        total_price = 0
 
     return render(request, 'delivery/cart.html', {
         'items': items,
@@ -323,7 +406,8 @@ def checkout(request):
     # customer = get_object_or_404(Customer, username=username)
     customer = get_object_or_404(Customer, user=request.user)
     cart = Cart.objects.filter(customer=customer).first()
-    cart_items = cart.items.all() if cart else []
+    # cart_items = cart.items.all() if cart else []
+    cart_items = cart.cart_items.select_related('item') if cart else []
     total_price = cart.total_price() if cart else 0
 
     if total_price == 0:
@@ -361,12 +445,14 @@ def orders(request):
     cart = Cart.objects.filter(customer=customer).first()
 
     # Fetch cart items and total price before clearing the cart
-    cart_items = cart.items.all() if cart else []
+    # cart_items = cart.items.all() if cart else []
+    cart_items = list(cart.cart_items.select_related('item')) if cart else []
     total_price = cart.total_price() if cart else 0
 
     # Clear the cart after fetching its details
     if cart:
-        cart.items.clear()
+        # cart.items.clear()
+        cart.cart_items.all().delete()
 
     return render(request, 'delivery/orders.html', {
         'username': request.user.username,
@@ -492,4 +578,32 @@ class RestaurantViewSet(ModelViewSet):
     queryset = Restaurant.objects.all()
     serializer_class = RestaurantSerializer
     permission_classes = [IsAuthenticated]
+
+
+@login_required
+def decrease_cart_item(request, item_id):
+
+    customer = get_object_or_404(Customer, user=request.user)
+
+    cart = get_object_or_404(Cart, customer=customer)
+
+    cart_item = get_object_or_404(
+        CartItem,
+        cart=cart,
+        item_id=item_id
+    )
+
+    restaurant_id = cart_item.item.restaurant.id
+
+    if cart_item.quantity > 1:
+        cart_item.quantity -= 1
+        cart_item.save()
+    else:
+        cart_item.delete()
+
+    if request.POST.get('next') == 'cart':
+        return redirect('show_cart_page')
+
+    return redirect('customer_menu', restaurant_id=restaurant_id)
+
 

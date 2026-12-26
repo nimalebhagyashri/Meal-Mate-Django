@@ -129,3 +129,48 @@ a, button {
     margin: 10px;
 }
 
+.quantity-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #198754;
+    border-radius: 6px;
+    padding: 5px 10px;
+    background-color: white;
+}
+
+.quantity-control form {
+    margin: 0;
+}
+
+.quantity-control button {
+    background-color: white;
+    color: #198754;
+    border: none;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 2px 8px;
+}
+
+.quantity-control button:hover {
+    background-color: #e8f5e9;
+}
+
+.quantity-control span {
+    font-size: 18px;
+    font-weight: bold;
+    color: #198754;
+    min-width: 20px;
+    text-align: center;
+}
+.logout-form {
+    display: inline-block;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+

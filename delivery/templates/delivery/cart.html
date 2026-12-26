@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,11 +8,22 @@
     <link rel="stylesheet" href="{% static 'delivery/css/styles.css' %}">
     <title>Your Cart</title>
 </head>
+
 <body>
-    <h1>Welcome {{ username }}</h1>
+   
+
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1>Welcome {{ username }}</h1>
+
+        <form method="POST" action="{% url 'logout' %}" class="logout-form">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </div>
     <h2>Your Cart</h2>
 
     {% if items %}
+
     <table border="1">
         <thead>
             <tr>
@@ -19,31 +31,72 @@
                 <th>Name</th>
                 <th>Description</th>
                 <th>Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
             </tr>
         </thead>
+
         <tbody>
-            {% for item in items %}
+            {% for cart_item in items %}
             <tr>
                 <td>
-                    <img src="{{ item.picture }}" alt="{{ item.name }}" width="100">
+                    <img src="{{ cart_item.item.picture }}" alt="{{ cart_item.item.name }}" width="100">
                 </td>
-                <td>{{ item.name }}</td>
-                <td>{{ item.description }}</td>
-                <td>₹{{ item.price }}</td>
+
+                <td>{{ cart_item.item.name }}</td>
+
+                <td>{{ cart_item.item.description }}</td>
+
+                <td>₹{{ cart_item.item.price }}</td>
+
+                <td>
+                    <div class="quantity-control">
+
+                        <form method="POST" action="{% url 'decrease_cart_item' cart_item.item.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="cart">
+                            <button type="submit">−</button>
+                        </form>
+
+                        <span>{{ cart_item.quantity }}</span>
+
+                        <form method="POST" action="{% url 'add_to_cart' cart_item.item.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="cart">
+                            <button type="submit">+</button>
+                        </form>
+
+                    </div>
+                </td>
+
+                <td>
+                    ₹{{ cart_item.subtotal }}
+                </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+
     <h3>Total Price: ₹{{ total_price }}</h3>
 
-    <form method="GET" action="{% url 'checkout'  %}">
-        <button type="submit">Proceed to Checkout</button>
-    </form>
 
-    <a href="{% url 'customer_menu' items.0.restaurant.id  %}">Back to Menu</a>
+    <div style="display: flex; gap: 10px; align-items: center;">
+
+        <a href="/">
+            <button type="button">Back to Menu</button>
+        </a>
+
+        <form method="GET" action="{% url 'checkout' %}">
+            <button type="submit">Proceed to Checkout</button>
+        </form>
+
+    </div>
+
+
     {% else %}
     <p>Your cart is empty!</p>
     <a href="/">Back to Home</a>
     {% endif %}
 </body>
+
 </html>
